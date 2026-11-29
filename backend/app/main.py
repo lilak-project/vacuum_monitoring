@@ -10,7 +10,7 @@ import contextlib
 import logging
 from collections.abc import AsyncIterator
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,7 +21,7 @@ from starlette.types import Scope
 from .config import STATIC_DIR
 from .drivers_bridge import AVAILABLE, IMPORT_ERROR
 from .monitor import monitor
-from . import access, elog
+from . import access, elog, runlink
 from .routers import devices, logs, profiles, sources, status
 from .store import load_profiles
 
@@ -71,6 +71,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     else:
         _connect_autostart_profiles()
     monitor.start()
+    runlink.start()
     await status.broadcaster.start()
     try:
         yield
@@ -134,6 +135,16 @@ from .routers import live as _live  # noqa: E402
 app.include_router(_live.router)
 # The LILAK elog asks this service to fill a task log; see app/elog.py.
 app.include_router(elog.router)
+app.include_router(runlink.link.router())  # GET /api/run, /link, /peers; POST /subscribe, /event
+
+
+@app.post("/api/run/attach", tags=["run"])
+def attach_run(leader: str = "") -> dict:
+    """Follow `leader`'s runs (its number goes in the CSV `run` column); empty detaches."""
+    try:
+        return runlink.link.attach(leader) if leader else runlink.link.detach()
+    except Exception as err:  # noqa: BLE001 -- the leader down or not a run service
+        raise HTTPException(status_code=502, detail=f"cannot attach to {leader!r}: {err}") from None
 
 
 @app.get("/api/health", tags=["meta"])

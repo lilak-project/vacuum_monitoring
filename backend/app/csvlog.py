@@ -32,7 +32,12 @@ HEADER = [
     "measure",
     "device_type",
     "device_name",
+    "run",
 ]
+
+#: The run every row is written under: the attached DAQ's run while it runs, ""
+#: otherwise (set by app.runlink). One for the whole service, like the DAQ's run.
+current_run = ""
 
 #: Written by cmms-web and the original CMMS program.  Kept readable.
 LEGACY_HEADER = [
@@ -137,6 +142,7 @@ class LogWriter:
                     self.measure,
                     self.device_type,
                     self.device_name,
+                    current_run,
                 ]
             )
             self.rows += 1

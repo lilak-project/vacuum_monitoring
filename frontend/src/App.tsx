@@ -6,6 +6,7 @@ import { DevicePanel } from "@/components/device-panel"
 import { LogsPanel } from "@/components/logs-panel"
 import { ReferencePanel } from "@/components/reference-panel"
 import { SourcesPanel } from "@/components/sources-panel"
+import { AttachPanel } from "@/components/attach-panel"
 import { useAction } from "@/hooks/use-action"
 import { useStatusStream } from "@/hooks/use-status-stream"
 import { api } from "@/lib/api"
@@ -161,7 +162,7 @@ export default function App() {
       state: deviceSummary(device),
       tone: deviceTone(device),
     })),
-    { value: LOGS_TAB, label: "Logs" },
+    { value: LOGS_TAB, label: "History" },
     { value: REFERENCE_TAB, label: "Reference" },
   ]
 
@@ -197,7 +198,10 @@ export default function App() {
       {active === REFERENCE_TAB ? (
         <ReferencePanel />
       ) : active === LOGS_TAB ? (
-        <LogsPanel />
+        <>
+          <AttachPanel control={control} />
+          <LogsPanel />
+        </>
       ) : active === SOURCES_TAB ? (
         <SourcesPanel config={config} devices={devices} onChanged={refreshConfig} />
       ) : (
